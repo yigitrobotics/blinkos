@@ -14,6 +14,7 @@ GAS_SRCS  := $(shell find src -type f -name '*.s')
 NASM_SRCS := $(shell find src -type f -name '*.asm')
 
 C_OBJS    := $(C_SRCS:.c=.o)
+C_DEPS    := $(C_OBJS:.o=.d)
 GAS_OBJS  := $(GAS_SRCS:.s=.o)
 NASM_OBJS := $(NASM_SRCS:.asm=.o)
 
@@ -31,7 +32,7 @@ kernel.bin: $(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) -lgcc
 
 %.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 %.o: %.s
 	$(AS) --32 $< -o $@
@@ -48,9 +49,11 @@ run: $(ISO)
 		-D qemu.log
 
 clean:
-	find src -type f -name '*.o' -delete
+	find src -type f \( -name '*.o' -o -name '*.d' \) -delete
 	rm -f kernel.bin
 	rm -f $(ISO)
 	rm -f $(ROOT)/boot/kernel.bin
+
+-include $(C_DEPS)
 
 .PHONY: all run clean
